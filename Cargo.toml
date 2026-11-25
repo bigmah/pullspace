@@ -28,12 +28,35 @@ rust-version = "1.88"
 [workspace]
 members = [".", "crates/embed"]
 
+# A library as well as the page: another Dioxus app renders `pullspace::Embedded` in its own
+# tree and answers its questions in Rust (see `src/link.rs`), rather than framing the page.
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "pullspace"
+path = "src/main.rs"
+required-features = ["standalone"]
+
+# pullspace in another Dioxus app: `dx serve --example host --platform web`.
+[[example]]
+name = "host"
+required-features = ["standalone"]
+
+[features]
+default = ["standalone"]
+# The page on its own: dioxus's web renderer, which `launch` needs. An app embedding the
+# library brings its own renderer and turns this off.
+standalone = ["dioxus/web"]
+
 [dependencies]
 # The host protocol's types, shared with the pages pullspace is embedded in. Without the
 # built bundle, which would be this crate's own last build.
 pullspace-embed = { path = "crates/embed", default-features = false }
 anyhow = "1.0.104"
-dioxus = { version = "=0.7.10", features = ["web"] }
+dioxus = { version = "=0.7.10" }
+# The queue of a host's events, when the host is an app in the same module (`src/link.rs`).
+futures-channel = "0.3"
 futures-util = { version = "0.3", default-features = false }
 # The browser's fetch, its timers, and its local storage.
 gloo-net = { version = "0.7", default-features = false, features = ["http"] }

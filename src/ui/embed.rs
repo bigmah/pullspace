@@ -217,9 +217,9 @@ fn name_file<'a>(paths: impl Iterator<Item = &'a Path>, given: &str) -> Option<P
 pub async fn run(st: St) {
     // Listening before the first read, so a change made while it is out is
     // not missed.
-    let mut events = document::eval(EVENTS_JS);
+    let mut events = host::Events::open(EVENTS_JS);
     load(st).await;
-    while let Ok((event, body)) = events.recv::<(String, serde_json::Value)>().await {
+    while let Some((event, body)) = events.next().await {
         match event.as_str() {
             protocol::CHANGED => load(st).await,
             protocol::OPEN => {

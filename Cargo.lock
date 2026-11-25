@@ -2198,6 +2198,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "dioxus",
+ "futures-channel",
  "futures-util",
  "gloo-net 0.7.0",
  "gloo-timers",

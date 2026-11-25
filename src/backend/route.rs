@@ -676,6 +676,10 @@ pub fn take_handoff() -> Option<Link> {
 /// to show for — a gist, somebody's profile — is a link to the front page,
 /// which is where it lands.
 pub fn handed() -> Option<Link> {
+    // Embedded, the address bar is the host's, and says nothing to this app.
+    if super::host::embedded() {
+        return None;
+    }
     let at = location()?;
     let text = param(&at.search().ok()?, HANDOFF)?;
     Some(github_link(&text).unwrap_or_else(|| Link::At(Route::home())))
@@ -699,6 +703,9 @@ pub fn handed() -> Option<Link> {
 /// what is coming. Whoever goes on to open it refines this to the real route
 /// the moment the question is answered.
 pub fn arriving() -> Option<Route> {
+    if super::host::embedded() {
+        return None;
+    }
     let at = location()?;
     // The handoff first: an extension's `?url=` is the whole of what the tab
     // was opened for, and whatever fragment came in beside it belongs to the

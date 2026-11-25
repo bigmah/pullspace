@@ -15,14 +15,16 @@
 //! the JavaScript only moves messages, and everything worth testing — turning
 //! two file lists into a comparison — is plain Rust below.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use anyhow::Result;
+use anyhow::{Result, anyhow};
 
 use super::github::{Commits, CompareView, PrFile, RepoRef, Snapshot, TreeEntry};
 use super::tree::ChangeKind;
 
+use crate::link::{Event, Link};
 use pullspace_embed::protocol::{self, BlobsRequest, Want};
 /// The protocol's types, under the names this module has always used for them.
 pub use pullspace_embed::protocol::{Side as HostSide, Snapshot as HostSnapshot};
@@ -31,16 +33,34 @@ pub use pullspace_embed::protocol::{Side as HostSide, Snapshot as HostSnapshot};
 /// never be mistaken for a GitHub repository's.
 pub const OWNER: &str = "local";
 
-/// Whether this page is embedded in a host that supplies the files.
+thread_local! {
+    /// The host, when it is an app in this same module — see [`crate::link`].
+    static LINK: RefCell<Option<Link>> = const { RefCell::new(None) };
+}
+
+/// Answer to `link` from now on, rather than to a parent page.
+pub fn install(link: Link) {
+    LINK.with(|l| *l.borrow_mut() = Some(link));
+}
+
+fn link() -> Option<Link> {
+    LINK.with(|l| l.borrow().clone())
+}
+
+/// Whether this page is embedded in a host that supplies the files: an app
+/// that rendered it, or a page that framed it.
 pub fn embedded() -> bool {
     thread_local! {
-        static EMBEDDED: bool = js::embedded();
+        static FRAMED: bool = js::embedded();
     }
-    EMBEDDED.with(|e| *e)
+    LINK.with(|l| l.borrow().is_some()) || FRAMED.with(|e| *e)
 }
 
 /// Both sides, as the host has them now.
 pub async fn snapshot() -> Result<HostSnapshot> {
+    if let Some(link) = link() {
+        return link.host.snapshot().await.map_err(|e| anyhow!(e));
+    }
     let reply = js::request(protocol::SNAPSHOT, "{}").await?;
     Ok(serde_json::from_str(&reply)?)
 }
@@ -57,12 +77,79 @@ pub async fn blobs(wants: &[(String, PathBuf)]) -> Result<Vec<(String, Vec<u8>)>
             })
             .collect(),
     };
+    if let Some(link) = link() {
+        return link.host.blobs(request.wants).await.map_err(|e| anyhow!(e));
+    }
     js::blobs(&serde_json::to_string(&request)?).await
 }
 
 /// Tell the host something, with no answer expected.
 pub fn post(t: &str, body: serde_json::Value) {
-    js::post(t, &body.to_string());
+    let Some(link) = link() else {
+        return js::post(t, &body.to_string());
+    };
+    match t {
+        protocol::QUOTE => {
+            if let Ok(quote) = serde_json::from_value(body) {
+                link.host.quote(quote);
+            }
+        }
+        protocol::MISSING => {
+            if let Ok(open) = serde_json::from_value(body) {
+                link.host.missing(open);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// What the host says, as the frame's events have it: the `event` and its
+/// `body`. From the link's queue when there is one, and from the parent page's
+/// messages through `listen` (a script that `dioxus.send`s them) otherwise.
+pub enum Events {
+    Link(
+        Link,
+        Option<futures_channel::mpsc::UnboundedReceiver<Event>>,
+    ),
+    Page(dioxus::document::Eval),
+}
+
+impl Events {
+    pub fn open(listen: &str) -> Self {
+        match link() {
+            Some(link) => {
+                let inbox = link.inbox.borrow_mut().take();
+                Events::Link(link, inbox)
+            }
+            None => Events::Page(dioxus::document::eval(listen)),
+        }
+    }
+
+    /// The next event, or `None` once there will be no more.
+    pub async fn next(&mut self) -> Option<(String, serde_json::Value)> {
+        use futures_util::StreamExt;
+        match self {
+            Events::Link(_, inbox) => match inbox.as_mut()?.next().await? {
+                Event::Changed => Some((protocol::CHANGED.to_string(), serde_json::Value::Null)),
+                Event::Open(open) => Some((
+                    protocol::OPEN.to_string(),
+                    serde_json::to_value(open).unwrap_or_default(),
+                )),
+            },
+            Events::Page(eval) => eval.recv().await.ok(),
+        }
+    }
+}
+
+impl Drop for Events {
+    fn drop(&mut self) {
+        // Back where the next app to render this link will find it.
+        if let Events::Link(link, inbox) = self
+            && let Some(inbox) = inbox.take()
+        {
+            *link.inbox.borrow_mut() = Some(inbox);
+        }
+    }
 }
 
 /// Two sides as the comparison the rest of the app knows how to read.

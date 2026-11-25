@@ -2,6 +2,8 @@ pub mod auth;
 pub mod blobs;
 pub mod clip;
 pub mod clone;
+// The screen the page puts up when it stops: the standalone page's, not a host app's.
+#[cfg(feature = "standalone")]
 pub mod crash;
 pub mod difftool;
 pub mod drafts;

@@ -58,7 +58,14 @@ A host depends on the `pullspace-embed` crate (`crates/embed`): it carries the b
 (checked in under `crates/embed/dist`, so the host needs no wasm toolchain), the files to
 serve and how, and the protocol's message types. After changing pullspace, run
 `crates/embed/build.sh` and commit `dist/` with the change.
-[tamale](https://github.com/bigmah/tamale)'s web UI uses it for its review panel.
+
+A host that is itself a Dioxus app (0.7) can skip the frame: depend on the `pullspace`
+crate with `default-features = false`, implement `pullspace::Host` (the same two questions,
+answered in Rust) and render `pullspace::Embedded { link }`, where `link` is a
+`pullspace::Link` that also carries the host's `changed` and `open` events. One module, one
+page, no `postMessage`. `examples/host.rs` is the whole of it, on made-up files
+(`dx serve --example host --platform web`).
+[tamale](https://github.com/bigmah/tamale)'s web UI does this for its review panel.
 
 ## Running it
 ```sh

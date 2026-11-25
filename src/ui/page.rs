@@ -42,6 +42,10 @@ fn title(ws: &Workspace) -> String {
 #[component]
 pub fn Tab() -> Element {
     let st = use_context::<St>();
+    // Embedded, the tab is the host's to name.
+    if crate::backend::host::embedded() {
+        return rsx! {};
+    }
     // A space still on its way somewhere is named for where it is going. The
     // tab is the one part of the frame the browser keeps between the click and
     // the arrival — on a link opened in a background tab it is the *only*

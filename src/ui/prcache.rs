@@ -15,6 +15,7 @@
 use std::path::Path;
 use std::rc::Rc;
 
+use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
 use crate::backend::github::{FetchJob, Snapshot};

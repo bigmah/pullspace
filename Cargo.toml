@@ -33,7 +33,7 @@ members = [".", "crates/embed"]
 # built bundle, which would be this crate's own last build.
 pullspace-embed = { path = "crates/embed", default-features = false }
 anyhow = "1.0.104"
-dioxus = { version = "0.6", features = ["web"] }
+dioxus = { version = "=0.7.10", features = ["web"] }
 futures-util = { version = "0.3", default-features = false }
 # The browser's fetch, its timers, and its local storage.
 gloo-net = { version = "0.7", default-features = false, features = ["http"] }

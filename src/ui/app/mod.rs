@@ -5,6 +5,7 @@ use std::rc::Rc;
 // std's Instant panics on wasm32-unknown-unknown.
 use web_time::Instant;
 
+use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
 use crate::backend::auth::Token;

@@ -12,6 +12,7 @@
 //! to a branch and back is a few clicks on the same two chips rather than three
 //! trips through three different menus.
 
+use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
 use crate::backend::github::{Branch, CommitFrom, RepoRef, short_sha};

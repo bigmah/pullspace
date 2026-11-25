@@ -15,6 +15,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
 use crate::backend::auth::open_browser;

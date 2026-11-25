@@ -62,8 +62,9 @@ serve and how, and the protocol's message types. After changing pullspace, run
 
 ## Running it
 ```sh
-cargo install dioxus-cli --version 0.6.3 --locked   # once, for `dx`
+cargo install dioxus-cli --version 0.7.10 --locked   # once, for `dx`
 
-dx build --platform web --release
+# Without --debug-symbols false, wasm-opt fails on the DWARF dx 0.7 asks for.
+dx build --platform web --release --debug-symbols false
 ```
 

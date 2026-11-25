@@ -3,7 +3,7 @@
 # pullspace-embed crate includes. Run it after changing pullspace and commit dist/ with
 # the change, so a host depending on the crate gets this build without a wasm toolchain.
 #
-# Needs the dioxus CLI (`cargo install dioxus-cli`) and the wasm32-unknown-unknown target.
+# Needs the dioxus CLI matching this crate's dioxus (`cargo install dioxus-cli --version 0.7.10`) and the wasm32-unknown-unknown target.
 # The files keep fixed names with a version on their URLs, so a browser can cache them for
 # good, and the module is gzipped. `--no-build` repackages the last build.
 set -eu
@@ -12,7 +12,7 @@ out="$root/crates/embed/dist"
 
 cd "$root"
 if [ "${1:-}" != "--no-build" ]; then
-    dx build --platform web --release --base-path pullspace
+    dx build --platform web --release --debug-symbols false --base-path pullspace
 fi
 
 public="$root/target/dx/pullspace/release/web/public"

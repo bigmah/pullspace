@@ -3,7 +3,7 @@
 # There is no backend to proxy to and no runtime to keep alive — the whole
 # deployment is a directory of static files:
 #
-#   dx build --platform web --release
+#   dx build --platform web --release --debug-symbols false
 #   rsync -a --delete target/dx/pullspace/release/web/public/ \
 #         you@host:/var/www/pullspace/
 #

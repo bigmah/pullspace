@@ -25,6 +25,7 @@
 //! a button and shows a diff as one column, so a host need not keep it wide — beside a
 //! conversation, say, or on a phone.
 
+pub mod css;
 pub mod protocol;
 
 /// Where the bundle expects to be served from. It was built for this path, so it is not a

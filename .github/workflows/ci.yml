@@ -33,18 +33,23 @@ jobs:
         run: cargo fmt --check
 
       - name: Clippy
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       # The pure logic — diff model, markdown, tree, search, symbols, parsing.
       # Runs on the host: the gloo/web-sys crates compile there even though
       # their calls only work in a page.
       - name: Tests
-        run: cargo test
+        run: cargo test --workspace
 
       # What actually ships. `cargo test` above never builds this, so without
       # it a wasm-only breakage lands green.
       - name: Check wasm32-unknown-unknown
         run: cargo check --target wasm32-unknown-unknown
+
+      # The library on its own, as a host app builds it: no web renderer of its
+      # own, so nothing that only the standalone page needs.
+      - name: Check the library for a host app
+        run: cargo clippy --target wasm32-unknown-unknown --lib --no-default-features -- -D warnings
 
       # The browser extension's half of the `?url=` handoff. No dependencies
       # and no browser — `extension/handoff.js` touches no `chrome.*` API for

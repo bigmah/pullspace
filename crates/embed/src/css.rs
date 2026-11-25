@@ -32,7 +32,7 @@ const NOT_INSIDE: &str = ":where(:not(.pullspace *))";
 
 /// What the box itself needs, ahead of everything the stylesheet says.
 const BOX: &str = ".pullspace{container:pullspace/size;contain:layout;position:relative;\
-isolation:isolate;width:100%;height:100%;overflow:hidden;}\n";
+isolation:isolate;width:100%;height:100%;overflow:hidden;outline:none;}\n";
 
 /// pullspace's stylesheet, scoped to the box, after what the box itself needs.
 pub fn scope(css: &str) -> String {

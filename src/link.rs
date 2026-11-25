@@ -102,6 +102,8 @@ pub fn Embedded(link: Link) -> Element {
     // Before the app's first render, which asks whether it is embedded.
     use_hook(|| crate::backend::host::install(link.clone()));
     rsx! {
-        div { class: "pullspace", crate::ui::App {} }
+        // Focusable, so a host can hand it the keys (the box's own `focus()`), without being
+        // a stop on the way through the page with Tab.
+        div { class: "pullspace", tabindex: "-1", crate::ui::App {} }
     }
 }

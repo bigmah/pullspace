@@ -102,6 +102,6 @@ pub fn Embedded(link: Link) -> Element {
     // Before the app's first render, which asks whether it is embedded.
     use_hook(|| crate::backend::host::install(link.clone()));
     rsx! {
-        crate::ui::App {}
+        div { class: "pullspace", crate::ui::App {} }
     }
 }

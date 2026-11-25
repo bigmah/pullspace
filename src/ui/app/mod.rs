@@ -1661,7 +1661,23 @@ pub fn App() -> Element {
     // stay readable as the defaults. Memoised because `App` re-renders on
     // every divider-drag frame, and thirty format'd properties per mousemove
     // is not what a drag should cost.
-    let look = use_memo(move || st.prefs.read().css());
+    //
+    // Sharing a page with the app that rendered it, both are scoped to the box
+    // it was given — see `backend::scope`.
+    let in_page = host::in_page();
+    let look = use_memo(move || {
+        let css = st.prefs.read().css();
+        if in_page {
+            crate::backend::scope::scope_rules(&css)
+        } else {
+            css
+        }
+    });
+    let sheet = if in_page {
+        crate::backend::scope::stylesheet(CSS)
+    } else {
+        CSS
+    };
 
     // What the stylesheet needs to know about the frame it is in: that it is
     // one, and where the reader has put the explorer. Every embedded rule
@@ -1676,7 +1692,7 @@ pub fn App() -> Element {
     };
 
     rsx! {
-        style { dangerous_inner_html: CSS }
+        style { dangerous_inner_html: sheet }
         style { dangerous_inner_html: "{look}" }
         Tab {}
         div { class: "{app_cls}", style: "{panes}",

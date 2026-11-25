@@ -22,10 +22,18 @@ use wasm_bindgen::JsValue;
 /// progress, and an `await` in between spends it. The same rule as
 /// [`super::clip::copy`].
 pub fn enter() {
-    let Some(root) = web_sys::window()
-        .and_then(|win| win.document())
-        .and_then(|doc| doc.document_element())
-    else {
+    // Sharing a page with the app that rendered it, the screen goes to
+    // pullspace's box and not to the whole of the host's page.
+    let doc = web_sys::window().and_then(|win| win.document());
+    let boxed = super::host::in_page()
+        .then(|| {
+            doc.as_ref()?
+                .query_selector(super::scope::ROOT)
+                .ok()
+                .flatten()
+        })
+        .flatten();
+    let Some(root) = boxed.or_else(|| doc?.document_element()) else {
         return;
     };
     let root = JsValue::from(root);

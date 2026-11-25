@@ -595,7 +595,24 @@ const KEYS: &str = r#"
 (function () {
   // A reload of this page's script should not leave the last listener behind.
   if (window.__pullspace_keys) window.__pullspace_keys();
+  // Sharing a page with another app, a key is pullspace's only when it is
+  // pressed in it: with the focus inside its box, or on nothing in particular
+  // after the last press of the pointer landed there. Everything else is the
+  // host's to hear.
+  var box = function () { return document.querySelector('.pullspace'); };
+  var lastIn = false;
+  var onpoint = function (e) { var b = box(); lastIn = !!(b && b.contains(e.target)); };
+  document.addEventListener('pointerdown', onpoint, true);
+  var mine = function (e) {
+    var b = box();
+    if (!b) return true;
+    var t = e.target;
+    if (t && t.nodeType === 1 && b.contains(t)) return true;
+    return (!t || t === document.body || t === document.documentElement) && lastIn
+      && b.offsetParent !== null;
+  };
   var onkey = function (e) {
+    if (!mine(e)) return;
     var mod = e.metaKey || e.ctrlKey;
     var key = (e.key || '').toLowerCase();
     var el = e.target || {};
@@ -665,6 +682,7 @@ const KEYS: &str = r#"
   window.addEventListener('keydown', onkey);
   window.__pullspace_keys = function () {
     window.removeEventListener('keydown', onkey);
+    document.removeEventListener('pointerdown', onpoint, true);
   };
 })();
 "#;

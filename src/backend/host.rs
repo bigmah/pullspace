@@ -43,6 +43,12 @@ pub fn install(link: Link) {
     LINK.with(|l| *l.borrow_mut() = Some(link));
 }
 
+/// Whether pullspace shares its page with the app that rendered it — rather
+/// than having a page, or a frame, to itself.
+pub fn in_page() -> bool {
+    LINK.with(|l| l.borrow().is_some())
+}
+
 fn link() -> Option<Link> {
     LINK.with(|l| l.borrow().clone())
 }

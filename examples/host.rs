@@ -117,13 +117,17 @@ fn Page() -> Element {
             })
         }
     };
+    // The host's half of the page, beside pullspace's: a column of its own,
+    // with a text box whose keys are the host's and not pullspace's.
     rsx! {
-        div { style: "display:flex;flex-direction:column;height:100vh;font:14px sans-serif",
-            div { id: "hostbar", style: "padding:8px;display:flex;gap:8px;align-items:center",
+        div { style: "display:flex;height:100vh;font:15px sans-serif",
+            div { id: "hostbar", style: "flex:0 0 40%;padding:8px;display:flex;flex-direction:column;gap:8px",
+                p { id: "hostp", "The host's own page." }
                 button { id: "open-sub", onclick: open, "Open src/lib.rs:5" }
+                textarea { id: "hostinput", rows: 3 }
                 span { id: "asked", "{asked}" }
             }
-            div { style: "flex:1;min-height:0;position:relative",
+            div { style: "flex:1;min-width:0;position:relative",
                 Embedded { link }
             }
         }

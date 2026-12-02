@@ -16,6 +16,7 @@ pub mod images;
 pub mod layout;
 pub mod markdown;
 pub mod opfs;
+pub mod page;
 pub mod prefs;
 pub mod route;
 pub mod scan;
@@ -72,7 +73,7 @@ pub fn looks_binary(bytes: &[u8]) -> bool {
 /// event loop underneath — the one that paints, and delivers clicks — that
 /// has to be given a turn.
 pub(crate) async fn breathe(ms: u32) {
-    gloo_timers::future::TimeoutFuture::new(ms).await;
+    page::sleep(ms).await;
 }
 
 #[cfg(test)]

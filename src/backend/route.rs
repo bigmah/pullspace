@@ -596,7 +596,7 @@ pub fn param(query: &str, name: &str) -> Option<String> {
 }
 
 fn location() -> Option<web_sys::Location> {
-    Some(web_sys::window()?.location())
+    Some(crate::backend::page::window()?.location())
 }
 
 /// What the address bar says now.
@@ -732,7 +732,9 @@ fn arriving_at(text: &str) -> Option<Route> {
 /// Put the address back to the page itself, with neither the handoff nor
 /// whatever fragment came in beside it — the route replaces both.
 fn clear_query(at: &web_sys::Location) {
-    let Some(win) = web_sys::window() else { return };
+    let Some(win) = crate::backend::page::window() else {
+        return;
+    };
     let Ok(history) = win.history() else { return };
     let path = at.pathname().unwrap_or_else(|_| "/".to_string());
     let _ = history.replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&path));
@@ -773,7 +775,7 @@ pub fn replace(route: &Route) {
     if super::host::embedded() || current() == *route {
         return;
     }
-    if let Some(win) = web_sys::window()
+    if let Some(win) = crate::backend::page::window()
         && let Ok(history) = win.history()
     {
         let _ =

@@ -62,7 +62,7 @@ impl Platform {
         // page the machine the binary was built for is the honest answer.
         #[cfg(target_arch = "wasm32")]
         {
-            let ua = web_sys::window()
+            let ua = crate::backend::page::window()
                 .and_then(|w| w.navigator().user_agent().ok())
                 .unwrap_or_default();
             Platform::from_user_agent(&ua)

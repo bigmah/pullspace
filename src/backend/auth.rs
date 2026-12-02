@@ -57,10 +57,33 @@ pub fn open_browser(url: &str) {
 /// mistake to make silently. A window that came back is the only proof there
 /// is; `false` means nothing opened and nothing should be given up.
 pub fn open_tab(url: &str) -> bool {
-    let Some(win) = web_sys::window() else {
-        return false;
+    let Some(win) = crate::backend::page::window() else {
+        return open_outside(url);
     };
     matches!(win.open_with_url_and_target(url, "_blank"), Ok(Some(_)))
+}
+
+/// Off the browser a tab is the system browser's to open: web addresses only.
+fn open_outside(url: &str) -> bool {
+    if cfg!(target_arch = "wasm32") || !(url.starts_with("https://") || url.starts_with("http://"))
+    {
+        return false;
+    }
+    let (program, args): (&str, &[&str]) = if cfg!(target_os = "macos") {
+        ("open", &[])
+    } else if cfg!(windows) {
+        ("cmd", &["/c", "start", ""])
+    } else {
+        ("xdg-open", &[])
+    };
+    std::process::Command::new(program)
+        .args(args)
+        .arg(url)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .is_ok()
 }
 
 #[cfg(test)]

@@ -24,7 +24,7 @@ use wasm_bindgen::JsValue;
 pub fn enter() {
     // Sharing a page with the app that rendered it, the screen goes to
     // pullspace's box and not to the whole of the host's page.
-    let doc = web_sys::window().and_then(|win| win.document());
+    let doc = crate::backend::page::window().and_then(|win| win.document());
     let boxed = super::host::in_page()
         .then(|| {
             doc.as_ref()?
@@ -47,7 +47,7 @@ pub fn enter() {
 /// Asked for only when it was granted: `exitFullscreen` on a document that has
 /// no screen to give up is a rejected promise rather than a no-op.
 pub fn leave() {
-    let Some(doc) = web_sys::window().and_then(|win| win.document()) else {
+    let Some(doc) = crate::backend::page::window().and_then(|win| win.document()) else {
         return;
     };
     let doc = JsValue::from(doc);
@@ -65,7 +65,7 @@ pub fn leave() {
 /// screen can be given back by a key this page never sees, and a request for it
 /// can be refused outright.
 pub fn holding() -> bool {
-    match web_sys::window().and_then(|win| win.document()) {
+    match crate::backend::page::window().and_then(|win| win.document()) {
         Some(doc) => held(&JsValue::from(doc)),
         None => false,
     }

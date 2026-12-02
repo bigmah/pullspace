@@ -30,6 +30,11 @@ use wasm_bindgen::JsValue;
 /// hook — the one that writes the panic to the console — and a hook set before
 /// that would be replaced by it rather than run beside it.
 pub fn catch() {
+    // Off the browser there is no page to put it on, and a panic is the
+    // program's own to report.
+    if super::page::window().is_none() {
+        return;
+    }
     let install = js_sys::Function::new_with_args("css", CRASH_JS);
     if install
         .call1(&JsValue::UNDEFINED, &JsValue::from_str(STYLE))
@@ -47,7 +52,7 @@ pub fn catch() {
 /// Put the screen up with this on it, from Rust — the panic hook, while the
 /// module can still make a call.
 fn show(what: &str) {
-    let Some(win) = web_sys::window() else {
+    let Some(win) = crate::backend::page::window() else {
         return;
     };
     if let Ok(paint) = js_sys::Reflect::get(&win, &JsValue::from_str(PAINT))

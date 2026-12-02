@@ -16,7 +16,10 @@ use web_sys::Clipboard;
 /// on the user gesture that is still in progress, and an `await` in between
 /// spends it.
 pub fn copy(text: &str) {
-    let Some(win) = web_sys::window() else {
+    let Some(win) = crate::backend::page::window() else {
+        // Off the browser the clipboard is the machine's, and asking is all it takes.
+        #[cfg(not(target_arch = "wasm32"))]
+        machine::copy(text);
         return;
     };
     // Outside a secure context there is no `navigator.clipboard` at all, and
@@ -44,7 +47,7 @@ pub fn copy(text: &str) {
 /// The field is off screen (`.clipfield`), read-only so that a phone does not
 /// raise its keyboard for it, and gone again before anything is painted.
 fn copy_selected(text: &str) -> Option<()> {
-    let document = web_sys::window()?.document()?;
+    let document = crate::backend::page::window()?.document()?;
     let body = document.query_selector("body").ok()??;
     let focused = Reflect::get(&document, &JsValue::from_str("activeElement")).ok();
     let field = document.create_element("textarea").ok()?;
@@ -73,4 +76,49 @@ fn call(target: &JsValue, method: &str, args: &[JsValue]) -> Option<JsValue> {
         .dyn_into()
         .ok()?;
     method.apply(target, &args.iter().collect::<Array>()).ok()
+}
+
+/// The machine's clipboard, through whichever of its own programs takes text for it.
+#[cfg(not(target_arch = "wasm32"))]
+mod machine {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    /// The programs to try, in order.
+    fn programs() -> &'static [(&'static str, &'static [&'static str])] {
+        if cfg!(target_os = "macos") {
+            &[("pbcopy", &[])]
+        } else if cfg!(windows) {
+            &[("clip", &[])]
+        } else {
+            &[
+                ("wl-copy", &[]),
+                ("xclip", &["-selection", "clipboard"]),
+                ("xsel", &["--clipboard", "--input"]),
+            ]
+        }
+    }
+
+    /// Off the thread that draws: a program is started and waited for.
+    pub fn copy(text: &str) {
+        let text = text.to_string();
+        std::thread::spawn(move || {
+            for (program, args) in programs() {
+                let child = Command::new(program)
+                    .args(*args)
+                    .stdin(Stdio::piped())
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .spawn();
+                let Ok(mut child) = child else { continue };
+                let written = child
+                    .stdin
+                    .take()
+                    .is_some_and(|mut stdin| stdin.write_all(text.as_bytes()).is_ok());
+                if child.wait().is_ok_and(|status| status.success()) && written {
+                    return;
+                }
+            }
+        });
+    }
 }

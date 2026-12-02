@@ -46,7 +46,7 @@ async fn settle(promise: js_sys::Promise) -> Option<JsValue> {
 /// first — a method called on `undefined` throws, and nothing thrown through
 /// wasm is caught: the app stops.
 fn storage() -> Option<StorageManager> {
-    let navigator = web_sys::window()?.navigator();
+    let navigator = crate::backend::page::window()?.navigator();
     let storage = Reflect::get(&navigator, &JsValue::from_str("storage")).ok()?;
     storage.is_object().then(|| storage.unchecked_into())
 }

@@ -1,7 +1,8 @@
-//! The one clock primitive the UI uses, on the browser's event loop.
+//! The one clock primitive the UI uses: the browser's event loop, or off the browser a
+//! timer of pullspace's own (see `backend::page`).
 
 use std::time::Duration;
 
 pub async fn sleep(d: Duration) {
-    gloo_timers::future::TimeoutFuture::new(d.as_millis().min(u32::MAX as u128) as u32).await;
+    crate::backend::page::sleep(d.as_millis().min(u32::MAX as u128) as u32).await;
 }
